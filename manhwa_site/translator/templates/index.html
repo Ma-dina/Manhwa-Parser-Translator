@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Manhwa Reader Pro</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #121212; color: #e0e0e0; text-align: center; padding: 20px; margin: 0; }
+        h1 { color: #fff; margin-bottom: 20px; letter-spacing: 1px; }
+
+        .search-box { background: #1e1e1e; padding: 20px; border-radius: 15px; max-width: 600px; margin: 0 auto; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        input[type="text"] { width: 70%; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #2c2c2c; color: #fff; font-size: 16px; outline: none; }
+        button { padding: 12px 25px; background-color: #007bff; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; transition: 0.3s; }
+        button:hover { background-color: #0056b3; }
+
+        select { padding: 10px; border-radius: 5px; border: 1px solid #333; background: #2c2c2c; color: #fff; font-size: 14px; cursor: pointer; margin: 0 5px; }
+
+        .controls { margin: 20px auto; }
+        .btn-magic { background: linear-gradient(45deg, #8e44ad, #c0392b); border: none; box-shadow: 0 4px 15px rgba(142, 68, 173, 0.4); }
+        .btn-magic:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(142, 68, 173, 0.6); }
+
+        .comic-container { max-width: 800px; margin: 30px auto; background: #000; padding: 0; box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+        .comic-block { position: relative; display: block; line-height: 0; margin-bottom: 10px; }
+        img { width: 100%; display: block; }
+
+        .loading { opacity: 0.7; filter: blur(2px); }
+    </style>
+</head>
+<body>
+
+    <h1>📚 Manhwa Reader <span style="color:#007bff">Pro</span></h1>
+
+    <div class="search-box">
+        <form id="url-form">
+            {% csrf_token %}
+            <input type="text" id="original-url" name="original_url" placeholder="Вставь ссылку на Webtoons..." required>
+            <button type="submit">Go</button>
+        </form>
+
+        <div style="margin-top: 15px; display: flex; justify-content: center; align-items: center;">
+            <select id="source-lang">
+                <option value="eng">ENG</option>
+                <option value="kor">KOR</option>
+                <option value="jpn">JPN</option>
+            </select>
+            <span style="margin: 0 10px;">➡</span>
+            <select id="target-lang">
+                <option value="ru">RUS</option>
+                <option value="en">ENG</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="comic-container" class="comic-container" style="display: none;">
+        <div class="controls">
+            <button class="btn-magic" onclick="translateAllImages()">🎬 Запустить перевод всех изображений</button>
+            <p id="status-text" style="color: #888; margin-top: 10px; font-size: 14px;">Нажми кнопку для старта...</p>
+        </div>
+        <div id="images-container"></div>
+    </div>
+
+    <script>
+        // Обработка формы
+        document.getElementById('url-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const url = document.getElementById('original-url').value;
+            const statusText = document.getElementById('status-text');
+
+            statusText.innerText = "Получаем список изображений...";
+
+            try {
+                // Здесь должна быть логика получения списка изображений по URL
+                // Покажем пример с тестовыми изображениями
+                const testImages = [
+                    'https://via.placeholder.com/800x1200/333/fff?text=Manhwa+Page+1',
+                    'https://via.placeholder.com/800x1200/555/fff?text=Manhwa+Page+2',
+                    'https://via.placeholder.com/800x1200/777/fff?text=Manhwa+Page+3'
+                ];
+
+                displayImages(testImages);
+                document.getElementById('comic-container').style.display = 'block';
+                statusText.innerText = "Готово! Нажмите кнопку перевода";
+
+            } catch (error) {
+                statusText.innerText = "Ошибка: " + error.message;
+            }
+        });
+
+        function displayImages(imageUrls) {
+            const container = document.getElementById('images-container');
+            container.innerHTML = '';
+
+            imageUrls.forEach((url, index) => {
+                const div = document.createElement('div');
+                div.className = 'comic-block';
+                div.innerHTML = `
+                    <img src="${url}" id="img-${index}" loading="lazy"
+                         data-original-url="${url}" class="manhwa-img">
+                    <div id="loading-${index}" style="display: none; color: white; text-align: center; padding: 10px;">
+                        ⏳ Обрабатывается...
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function translateAllImages() {
+            const images = document.querySelectorAll('.manhwa-img');
+            const statusText = document.getElementById('status-text');
+            const sourceLang = document.getElementById('source-lang').value;
+            const targetLang = document.getElementById('target-lang').value;
+
+            statusText.innerText = `Начинаем перевод... (${images.length} изображений)`;
+
+            for (let i = 0; i < images.length; i++) {
+                const img = images[i];
+                const loadingDiv = document.getElementById(`loading-${i}`);
+                const originalUrl = img.dataset.originalUrl;
+
+                // Показываем индикатор загрузки
+                img.classList.add('loading');
+                loadingDiv.style.display = 'block';
+
+                try {
+                    // Вызываем API перевода
+                    const translatedUrl = `/api/translate/?url=${encodeURIComponent(originalUrl)}&source=${sourceLang}&target=${targetLang}&t=${Date.now()}`;
+
+                    // Заменяем изображение на переведенное
+                    img.src = translatedUrl;
+
+                    statusText.innerText = `Переведено: ${i + 1} из ${images.length}`;
+
+                    // Ждем загрузки изображения
+                    await new Promise((resolve) => {
+                        img.onload = resolve;
+                        img.onerror = resolve;
+                    });
+
+                } catch (error) {
+                    console.error(`Ошибка при переводе изображения ${i}:`, error);
+                } finally {
+                    // Убираем индикатор загрузки
+                    img.classList.remove('loading');
+                    loadingDiv.style.display = 'none';
+
+                    // Пауза между запросами чтобы не перегружать сервер
+                    await new Promise(r => setTimeout(r, 1000));
+                }
+            }
+
+            statusText.innerText = "✅ Все изображения переведены!";
+        }
+    </script>
+
+</body>
+</html>

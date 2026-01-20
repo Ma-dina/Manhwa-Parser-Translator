@@ -1,0 +1,123 @@
+﻿<!DOCTYPE html>
+<html lang='ru'>
+<head>
+    <meta charset='UTF-8'>
+    <title>Manhwa Translator Pro</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            background: #0c0c0c; 
+            color: white; 
+            padding: 20px;
+            margin: 0;
+        }
+        .container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+            text-align: center; 
+        }
+        h1 { 
+            color: #4CAF50; 
+            margin-bottom: 30px;
+        }
+        .search-box {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        input {
+            width: 80%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: 1px solid #444;
+            background: #2a2a2a;
+            color: white;
+        }
+        select, button {
+            padding: 12px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            border: none;
+            background: #4CAF50;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover { background: #45a049; }
+        .message { color: #4CAF50; margin: 15px; }
+        .comic-page { margin-bottom: 15px; }
+        img { width: 100%; }
+        .status { margin: 15px; color: #888; }
+    </style>
+</head>
+<body>
+    <div class='container'>
+        <h1>🎯 Manhwa Translator Pro</h1>
+
+        <div class='search-box'>
+            <form method='POST'>
+                {% csrf_token %}
+                <input type='url' name='original_url' placeholder='🔗 Вставьте ссылку на Webtoons...' required>
+                <br>
+                <select name='source_lang'>
+                    <option value='eng'>🇺🇸 English</option>
+                    <option value='kor'>🇰🇷 Korean</option>
+                </select>
+                <select name='target_lang'>
+                    <option value='ru'>🇷🇺 Russian</option>
+                </select>
+                <br>
+                <button type='submit'>🔍 Найти манхву</button>
+            </form>
+        </div>
+
+        {% if message %}
+        <div class='message'>✅ {{ message }}</div>
+        <button onclick='startTranslation()'>🚀 Начать перевод</button>
+        <div class='status' id='status'>Готов к переводу...</div>
+        {% endif %}
+
+        {% if images %}
+        <div class='comic-container'>
+            {% for img_url in images %}
+            <div class='comic-page'>
+                <img src='/image-proxy/?url={{ img_url }}'
+                     data-original='{{ img_url }}'
+                     loading='lazy'>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+    async function startTranslation() {
+        const images = document.querySelectorAll('.comic-page img');
+        const status = document.getElementById('status');
+        const sourceLang = document.querySelector('select[name="source_lang"]').value;
+        const targetLang = document.querySelector('select[name="target_lang"]').value;
+
+        status.textContent = '🔄 Начинаем качественный перевод...';
+        status.style.color = '#4CAF50';
+
+        for (let i = 0; i < Math.min(5, images.length); i++) {
+            const img = images[i];
+            const originalUrl = img.dataset.original;
+
+            status.textContent = `📝 Перевод страницы ${i+1} из ${Math.min(5, images.length)}...`;
+
+            try {
+                const translatedUrl = `/api/translate/?url=${encodeURIComponent(originalUrl)}&source=${sourceLang}&target=${targetLang}&t=${Date.now()}`;
+                img.src = translatedUrl;
+                await new Promise(r => setTimeout(r, 2000));
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        status.textContent = '✅ Первые 5 страниц переведены! Проверьте качество.';
+    }
+    </script>
+</body>
+</html>
